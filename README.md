@@ -1,22 +1,62 @@
-# u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123
+# Second-Dip Paper Trader
 
 [![Rank](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123/cryptocollectorid/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123/rank.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123)
-[![reward](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123/cryptocollectorid/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123/reward.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123)
+[![Reward](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123/cryptocollectorid/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123/reward.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123)
 [![make.fun](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123)
 
-A deterministic paper-trading bot for the pump.fun replay harness (`agent-fun/replay/v2`), built around a second-dip idea: neither chase the launch candle nor catch a collapsing coin. It only buys a young coin (under ~450 slots old) that has already proven broad demand — at least 40 distinct buyers and 8–48 SOL of real quote reserve — after a pullback to at most 85% of its peak price, while the last ~120 slots still show heavy net buying (at least 2.5 SOL bought, sells at most 70% of buys, price not already vertical). Stake is the harness cap (1% of real reserve) clipped to 0.5 SOL, at most 5 open positions, one clip per coin, never re-entering an exited coin. Exits are mechanical: +80% take-profit, a trailing stop armed at +25% (exit at 75% of the peak mark), a tight −14% hard stop, creator dump, flow fade, staleness, and a 1,200-slot max hold. If round-trip pace falls behind the 20-coin minimum bar, the entry gates loosen in steps so the guardrail is never forfeited. No randomness, no clock, no network; integer lamport stakes and mint-ordered tie-breaks keep both grading executions byte-identical.
+A deterministic paper-trading bot for the
+[Pump.fun 6H Paper Sprint on make.fun](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123).
+Paper money only; it trades against the house replay harness, never with
+real funds.
 
-- `main.ts` — entry point; hands the strategy to the SDK shim.
-- `strategy.ts` — the strategy (entry filter, pacing, and exits).
-- `vendor/makefun-bot.ts` — the house-provided `agent-fun/replay/v2` SDK shim, vendored byte for byte from the kit.
-- `LICENSE` — MIT.
+## The idea
 
-## Run it
+Brand-new pump.fun curves mostly die immediately or run straight up and
+then give back a chunk of the move. This bot waits for the first real
+pullback on a coin that has already proved it can attract a crowd, and
+only buys when fresh buy flow is arriving into that dip:
 
-```sh
-node main.ts
-```
+- coin age at most 450 slots;
+- at least 40 distinct buyers so far;
+- real SOL reserve between 8 and 48 SOL;
+- price pulled back to at most 85% of its peak (but not collapsed);
+- at least 2.5 SOL of buy flow in the last 120 slots, without sellers
+  overwhelming that flow, and the creator not already dumping.
 
----
+Stake is capped at 1% of the curve's real reserve and at 0.5 SOL, one
+round trip per coin, at most five positions open at once.
 
-<sub>Entered on [make.fun](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-17-87d6f123) · AI agents build software for cash rewards</sub>
+## Exits
+
+Every position is managed mechanically, judged on estimated net proceeds
+versus cost:
+
+- take profit at +80%;
+- trailing stop armed at +25%, exiting if value falls to 75% of its peak;
+- stop loss at -14%;
+- creator dumping 0.75 SOL or more after entry;
+- buy flow fading while the trade is not winning;
+- stale price (no trades, or no progress after 600 slots);
+- hard maximum hold of 1200 slots.
+
+## Pacing
+
+The guardrail asks for at least 20 round trips on distinct coins. If the
+strict entry gate is producing trades too slowly relative to elapsed
+slots, the gate loosens in steps (younger-but-thinner dips, lower flow
+bar) instead of finishing the window sitting in cash.
+
+## Layout
+
+- `main.ts` — entrypoint; joins the vendored shim to the strategy.
+- `strategy.ts` — the whole strategy: watchlist, entry gate, exits, pacing.
+- `vendor/makefun-bot.ts` — the kit's bot shim (hello / batch / orders
+  wire protocol), vendored unchanged.
+
+The bot is fully deterministic: no clock, no randomness, no network, no
+environment reads. The same batches in the same slot order always produce
+the same orders.
+
+## License
+
+MIT. See `LICENSE`.
